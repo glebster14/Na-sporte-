@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Мы в форме</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1b24; --surface:#172733; --surface2:#203544; --text:#f1e9da; --muted:#8fa3b3;
+  --gleb:#5bc0eb; --lera:#ff8a7a; --flame:#ffc857; --ok:#7bd8a6; --line:#2a4153;
+  --head:'Unbounded','Manrope',system-ui,sans-serif; --body:'Manrope',system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.45}
+body{padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 86px)}
+h1,h2,h3{font-family:var(--head);margin:0;font-weight:700}
+h1{font-size:22px} h2{font-size:17px;margin-bottom:10px} h3{font-size:15px}
+.muted{color:var(--muted);font-size:14px}
+.card{background:var(--surface);border-radius:18px;padding:16px;margin-top:14px}
+.row{display:flex;gap:10px;align-items:center}
+.between{justify-content:space-between}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+.stat{background:var(--surface);border-radius:16px;padding:12px 10px;text-align:center}
+.stat b{display:block;font-family:var(--head);font-size:24px;line-height:1.2}
+.stat span{font-size:12px;color:var(--muted)}
+.flame b{color:var(--flame)}
+.bar{height:8px;border-radius:8px;background:var(--surface2);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--flame);border-radius:8px}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.btn{width:100%;padding:15px;border-radius:14px;background:var(--flame);color:#1b1405;font-weight:700;font-size:16px}
+.btn.ghost{background:var(--surface2);color:var(--text);margin-top:10px;font-weight:600}
+.btn:disabled{opacity:.5}
+.chip{display:inline-block;padding:5px 11px;border-radius:20px;background:var(--surface2);font-size:13px}
+.chip.ok{background:#1f4636;color:var(--ok)}
+.dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#10202b;flex:none}
+.habit{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.habit:first-of-type{border-top:0}
+.check{width:28px;height:28px;border-radius:9px;border:2px solid var(--line);background:none;flex:none;display:grid;place-items:center;color:#10202b;font-weight:700}
+.check.on{background:var(--ok);border-color:var(--ok)}
+.x{margin-left:auto;background:none;color:var(--muted);font-size:20px;padding:0 6px}
+input,textarea{width:100%;font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none}
+input:focus,textarea:focus{border-color:var(--flame)}
+textarea{min-height:90px;resize:none}
+.post{background:var(--surface);border-radius:18px;margin-top:14px;overflow:hidden}
+.post .head{padding:14px 14px 8px}
+.post .note{padding:0 14px 12px;white-space:pre-wrap;word-break:break-word}
+.post img{display:block;width:100%;max-height:420px;object-fit:cover}
+.post .acts{display:flex;gap:18px;padding:12px 14px}
+.act{background:none;color:var(--muted);font-weight:600;font-size:15px;padding:0}
+.act.on{color:var(--lera)}
+.comments{padding:0 14px 14px;border-top:1px solid var(--line)}
+.comment{padding:8px 0;font-size:15px;word-break:break-word}
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:8px 8px calc(env(safe-area-inset-bottom,0px) + 8px)}
+.tab{flex:1;background:none;color:var(--muted);padding:8px 0;font-weight:600;font-size:13px;border-radius:12px}
+.tab.on{color:var(--flame)}
+.tab span{display:block;font-size:20px}
+.overlay{position:fixed;inset:0;background:rgba(5,12,18,.7);display:none;align-items:flex-end;z-index:10}
+.overlay.show{display:flex}
+.sheet{background:var(--surface);width:100%;border-radius:22px 22px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom,0px) + 20px);max-height:90vh;overflow:auto}
+.center{align-items:center;justify-content:center;padding:20px}
+.center .sheet{border-radius:22px;text-align:center}
+.quote{font-family:var(--head);font-size:17px;line-height:1.4;margin:14px 0}
+.big{font-size:44px}
+.preview{margin-top:10px;border-radius:12px;max-width:100%;max-height:220px;display:none}
+.toast{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);background:#4b2323;color:#ffd9d3;padding:12px 14px;border-radius:14px;z-index:20;display:none}
+.lvl{list-style:none;padding:0;margin:0}
+.lvl li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);color:var(--muted)}
+.lvl li.cur{color:var(--flame);font-weight:700}
+.pick{display:grid;gap:12px;margin-top:20px}
+.pick .btn{padding:20px;font-size:18px}
+label.file{display:block;margin-top:10px;padding:14px;border:2px dashed var(--line);border-radius:12px;text-align:center;color:var(--muted)}
+label.file input{display:none}
+@media (prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<nav class="tabbar" id="tabbar" style="display:none">
+  <button class="tab on" data-act="tab" data-tab="today"><span>🔥</span>Сегодня</button>
+  <button class="tab" data-act="tab" data-tab="feed"><span>📸</span>Лента</button>
+  <button class="tab" data-act="tab" data-tab="us"><span>🏆</span>Мы</button>
+</nav>
+
+<div class="overlay" id="sheetBox">
+  <div class="sheet">
+    <h2>Что сегодня делал?</h2>
+    <textarea id="note" placeholder="Например: футбол, 90 минут"></textarea>
+    <label class="file"><input type="file" id="photo" accept="image/*">📷 Добавить фото (по желанию)</label>
+    <img id="preview" class="preview" alt="">
+    <p class="muted" style="margin:10px 0 0">Если фото нет, напиши, что делал.</p>
+    <button class="btn" id="sendBtn" data-act="submitDone" style="margin-top:14px">Отметить</button>
+    <button class="btn ghost" data-act="closeSheet">Отмена</button>
+  </div>
+</div>
+
+<div class="overlay center" id="modalBox"><div class="sheet pop" id="modalBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====== НАСТРОЙКИ: вставь свои значения из Supabase ====== */
+const SUPABASE_URL = 'https://qselzpqzcazzrmhkwhmb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_9W_ilwE2BXHHa_Zu3zsFNQ_WyFTwULX';
+/* ========================================================= */
+
+const tg = window.Telegram && window.Telegram.WebApp;
+try { tg && tg.ready(); tg && tg.expand(); tg && tg.setHeaderColor('#0f1b24'); tg && tg.setBackgroundColor('#0f1b24'); } catch(e){}
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const QUOTES = [
+  'Лучшая тренировка та, которую ты не стал откладывать.',
+  'Не идеально, зато сегодня.',
+  'Маленький шаг тоже считается.',
+  'Сделал, значит уже победил диван.',
+  'Привычка растёт по одному дню.',
+  'Не обязательно быть лучшим. Достаточно вернуться завтра.',
+  'Сила это когда пришёл, даже если не хотелось.',
+  'Пот сегодня, гордость вечером.',
+  'Вас двое, а значит вы тащите друг друга.',
+  'Каждая отметка кирпич в вашей серии.',
+  'Тело скажет спасибо через месяц.',
+  'Сегодняшний ты уже обогнал вчерашнего.'
+];
+const LEVELS = [[0,'Новичок'],[50,'Разогрелся'],[150,'В ритме'],[300,'Втянулся'],[500,'Стабильный'],[800,'Заряженный'],[1200,'Железный'],[1800,'Машина'],[2600,'Легенда'],[3600,'Олимп']];
+
+const S = { tab:'today', me:null, members:[], checkins:[], habits:[], habitLog:[], likes:[], comments:[], quotes:[], team:{reward_title:'',reward_cost:1000,spent:0}, openComments:new Set(), photoBlob:null };
+
+/* ---------- помощники ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dayFmt = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Kyiv'});
+const today = () => dayFmt.format(new Date());
+function addDays(d, n){ const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0,10); }
+function weekStart(d){ const t = new Date(d + 'T00:00:00Z'); return addDays(d, -((t.getUTCDay() + 6) % 7)); }
+const fmtTime = iso => new Date(iso).toLocaleString('ru-RU', {timeZone:'Europe/Kyiv', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+const colorOf = m => m && m.name === 'Глеб' ? 'var(--gleb)' : m && m.name === 'Лера' ? 'var(--lera)' : 'var(--flame)';
+const memberById = id => S.members.find(m => m.id === id);
+const partner = () => S.members.find(m => m.id !== S.me.id);
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 3500); }
+function haptic(kind){ try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(kind || 'success'); } catch(e){} }
+function showModal(html){ $('modalBody').innerHTML = html; $('modalBox').classList.add('show'); }
+
+function identity(){
+  const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (u && u.id) return u.id;
+  let id = localStorage.getItem('dev_id');
+  if (!id){ id = String(Math.floor(Math.random() * 1e12) + 1e9); localStorage.setItem('dev_id', id); }
+  return Number(id);
+}
+
+/* ---------- данные ---------- */
+async function loadAll(){
+  const r = await Promise.all([
+    sb.from('members').select('*'),
+    sb.from('checkins').select('*').order('created_at', {ascending:false}),
+    sb.from('habits').select('*').order('id'),
+    sb.from('habit_log').select('*'),
+    sb.from('likes').select('*'),
+    sb.from('comments').select('*').order('created_at'),
+    sb.from('quotes').select('*'),
+    sb.from('team').select('*').eq('id', 1).single()
+  ]);
+  const bad = r.find(x => x.error);
+  if (bad) throw bad.error;
+  [S.members, S.checkins, S.habits, S.habitLog, S.likes, S.comments, S.quotes] = r.slice(0, 7).map(x => x.data);
+  S.team = r[7].data;
+  const me = S.members.find(m => m.id === S.me.id);
+  if (me) S.me = me;
+}
+
+/* ---------- подсчёты ---------- */
+const daysOf = id => new Set(S.checkins.filter(c => c.member_id === id).map(c => c.day));
+function streak(set){ let d = today(); if (!set.has(d)) d = addDays(d, -1); let n = 0; while (set.has(d)){ n++; d = addDays(d, -1); } return n; }
+function pointsOf(id){
+  const other = S.members.find(m => m.id !== id);
+  const otherDone = new Set(S.checkins.filter(c => other && c.member_id === other.id && c.kind === 'done').map(c => c.day));
+  let p = 0;
+  for (const c of S.checkins.filter(c => c.member_id === id && c.kind === 'done')){
+    p += 10; if (c.photo_url) p += 5; if (otherDone.has(c.day)) p += 5;
+  }
+  const myHabits = new Set(S.habits.filter(h => h.member_id === id).map(h => h.id));
+  p += S.habitLog.filter(l => myHabits.has(l.habit_id)).length * 2;
+  return p;
+}
+function level(p){
+  let i = 0; while (i + 1 < LEVELS.length && p >= LEVELS[i + 1][0]) i++;
+  const next = LEVELS[i + 1];
+  return { i, name: LEVELS[i][1], from: LEVELS[i][0], to: next ? next[0] : null };
+}
+const teamPoints = () => S.members.reduce((s, m) => s + pointsOf(m.id), 0) - (S.team.spent || 0);
+
+/* ---------- экраны ---------- */
+function vToday(){
+  const me = S.me, d = today(), p = partner();
+  const mine = S.checkins.find(c => c.member_id === me.id && c.day === d);
+  const pc = p && S.checkins.find(c => c.member_id === p.id && c.day === d);
+  const mySet = daysOf(me.id);
+  const teamSet = new Set(p ? [...mySet].filter(x => daysOf(p.id).has(x)) : []);
+  const pts = pointsOf(me.id), lv = level(pts);
+  const pct = lv.to ? Math.round((pts - lv.from) / (lv.to - lv.from) * 100) : 100;
+  const skipsUsed = S.checkins.filter(c => c.member_id === me.id && c.kind === 'skip' && c.day >= weekStart(d)).length;
+  const myHabits = S.habits.filter(h => h.member_id === me.id && h.active);
+  const logged = h => S.habitLog.some(l => l.habit_id === h.id && l.day === d);
+
+  let main;
+  if (mine && mine.kind === 'done'){
+    main = `<div class="chip ok">Сегодня сделано ✓</div><p style="margin:10px 0 0">${esc(mine.note || '')}</p>`;
+  } else if (mine){
+    main = `<div class="chip">День отдыха. Серия сохранена</div>`;
+  } else {
+    main = `<p class="muted" style="margin:0 0 12px">Любая физическая активность. Футбол, бег, пресс, растяжка.</p>
+      <button class="btn" data-act="openSheet">Отметить активность</button>
+      ${skipsUsed < 1 ? `<button class="btn ghost" data-act="skip">Взять день отдыха (1 на неделю)</button>` : `<p class="muted" style="margin:10px 0 0">Пропуск на этой неделе уже использован.</p>`}`;
+  }
+  const pStatus = p ? (pc ? (pc.kind === 'done' ? `${esc(p.name)} уже сделала ✓` : `${esc(p.name)} отдыхает сегодня`) : `${esc(p.name)} ещё не отметилась`) : 'Ждём второго участника';
+
+  return `
+    <div class="row between"><div><h1>Привет, ${esc(me.name)}</h1><div class="muted">${new Date().toLocaleDateString('ru-RU',{timeZone:'Europe/Kyiv',weekday:'long',day:'numeric',month:'long'})}</div></div>
+    <div class="dot" style="background:${colorOf(me)}">${esc(me.name[0])}</div></div>
+    <div class="stats">
+      <div class="stat flame"><b>${streak(mySet)}</b><span>твоя серия</span></div>
+      <div class="stat flame"><b>${streak(teamSet)}</b><span>серия «мы»</span></div>
+      <div class="stat"><b>${pts}</b><span>очки</span></div>
+    </div>
+    <div class="card"><div class="row between"><b>Уровень: ${esc(lv.name)}</b><span class="muted">${lv.to ? pts + ' / ' + lv.to : 'максимум'}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+    <div class="card"><h2>Физическая активность</h2>${main}<div class="muted" style="margin-top:12px">${pStatus}</div></div>
+    <div class="card"><h2>Мини-задачи</h2>
+      ${myHabits.map(h => `<div class="habit"><button class="check ${logged(h) ? 'on' : ''}" data-act="habit" data-id="${h.id}">${logged(h) ? '✓' : ''}</button><span>${esc(h.title)}</span><button class="x" data-act="delHabit" data-id="${h.id}">×</button></div>`).join('') || '<div class="muted">Пока пусто. Например: выпить 2 л воды.</div>'}
+      <div class="row" style="margin-top:12px"><input id="newHabit" placeholder="Новая мини-задача" maxlength="60"><button class="btn" style="width:auto;padding:12px 16px" data-act="addHabit">+</button></div>
+      <div class="muted" style="margin-top:8px">На серию не влияют, но дают по 2 очка.</div>
+    </div>`;
+}
+
+function vFeed(){
+  const posts = S.checkins.filter(c => c.kind === 'done').slice(0, 60);
+  if (!posts.length) return `<h1>Лента</h1><div class="card muted">Пока тут пусто. Первая отметка появится здесь.</div>`;
+  return `<h1>Лента</h1>` + posts.map(c => {
+    const m = memberById(c.member_id) || {name:'?'};
+    const likes = S.likes.filter(l => l.checkin_id === c.id);
+    const liked = likes.some(l => l.member_id === S.me.id);
+    const cms = S.comments.filter(x => x.checkin_id === c.id);
+    const open = S.openComments.has(c.id);
+    return `<div class="post">
+      <div class="head row"><div class="dot" style="background:${colorOf(m)}">${esc(m.name[0])}</div><div><b>${esc(m.name)}</b><div class="muted">${fmtTime(c.created_at)}</div></div></div>
+      ${c.note ? `<div class="note">${esc(c.note)}</div>` : ''}
+      ${c.photo_url ? `<img src="${esc(c.photo_url)}" loading="lazy" alt="">` : ''}
+      <div class="acts"><button class="act ${liked ? 'on' : ''}" data-act="like" data-id="${c.id}">${liked ? '♥' : '♡'} ${likes.length || ''}</button><button class="act" data-act="toggleComments" data-id="${c.id}">💬 ${cms.length || ''}</button></div>
+      ${open ? `<div class="comments">${cms.map(x => `<div class="comment"><b style="color:${colorOf(memberById(x.member_id))}">${esc((memberById(x.member_id) || {}).name || '?')}</b> ${esc(x.body)}</div>`).join('')}
+        <div class="row" style="margin-top:8px"><input id="cm${c.id}" placeholder="Написать..." maxlength="300"><button class="btn" style="width:auto;padding:12px 16px" data-act="comment" data-id="${c.id}">→</button></div></div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function vUs(){
+  const tp = teamPoints(), cost = S.team.reward_cost || 1000;
+  const pct = Math.min(100, Math.round(tp / cost * 100));
+  const lv = level(pointsOf(S.me.id));
+  return `<h1>Мы</h1>
+    <div class="card"><h2>Общая награда</h2>
+      <div class="row between"><b>${esc(S.team.reward_title)}</b><span class="muted">${tp} / ${cost}</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      ${tp >= cost ? `<button class="btn" style="margin-top:14px" data-act="claim">Получить награду 🎉</button>` : `<div class="muted" style="margin-top:10px">Осталось ${cost - tp} очков на двоих.</div>`}
+      <div style="margin-top:16px"><input id="rTitle" value="${esc(S.team.reward_title)}" maxlength="60" placeholder="Название награды"><input id="rCost" type="number" min="50" value="${cost}" style="margin-top:8px" placeholder="Сколько очков"><button class="btn ghost" data-act="saveReward">Сохранить награду</button></div>
+    </div>
+    <div class="card"><h2>Как начисляются очки</h2>
+      <div class="muted">10 за день с активностью;<br>+5 если приложил фото;<br>+5 если в этот день сделали оба;<br>+2 за каждую мини-задачу.</div></div>
+    <div class="card"><h2>Уровни</h2><ul class="lvl">${LEVELS.map((l, i) => `<li class="${i === lv.i ? 'cur' : ''}"><span>${esc(l[1])}</span><span>${l[0]}</span></li>`).join('')}</ul></div>
+    <div class="card"><h2>Свои цитаты</h2><div class="row"><input id="newQuote" placeholder="Что вас мотивирует" maxlength="140"><button class="btn" style="width:auto;padding:12px 16px" data-act="addQuote">+</button></div>
+      <div class="muted" style="margin-top:8px">Добавлено: ${S.quotes.length}. Они будут появляться вместе со стандартными.</div></div>`;
+}
+
+function render(){
+  $('app').innerHTML = ({today: vToday, feed: vFeed, us: vUs})[S.tab]();
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === S.tab));
+}
+
+/* ---------- первый вход ---------- */
+function vPick(){
+  const taken = new Set(S.members.map(m => m.name));
+  const free = ['Глеб','Лера'].filter(n => !taken.has(n));
+  $('app').innerHTML = `<h1>Кто ты?</h1><p class="muted">Выбери один раз, потом аппка тебя узнает.</p>
+    <div class="pick">${free.map(n => `<button class="btn" data-act="pickName" data-name="${n}" style="background:${n === 'Глеб' ? 'var(--gleb)' : 'var(--lera)'}">${n}</button>`).join('') || '<div class="card muted">Оба места заняты.</div>'}</div>`;
+}
+
+/* ---------- фото ---------- */
+function loadImg(file){ return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
+async function compress(file){
+  const img = await loadImg(file), k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+}
+
+/* ---------- действия ---------- */
+const randomQuote = () => { const all = QUOTES.concat(S.quotes.map(q => q.body)); return all[Math.floor(Math.random() * all.length)]; };
+async function refresh(){ await loadAll(); render(); }
+
+const actions = {
+  tab(el){ S.tab = el.dataset.tab; render(); window.scrollTo(0, 0); },
+  async pickName(el){
+    const { error } = await sb.from('members').insert({ id: S.me.id, name: el.dataset.name });
+    if (error) throw error;
+    await loadAll(); start();
+  },
+  openSheet(){ $('note').value = ''; $('photo').value = ''; $('preview').style.display = 'none'; S.photoBlob = null; $('sheetBox').classList.add('show'); },
+  closeSheet(){ $('sheetBox').classList.remove('show'); },
+  async submitDone(){
+    const note = $('note').value.trim(), file = $('photo').files[0];
+    if (!file && !note){ toast('Напиши, что делал, или добавь фото'); return; }
+    const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Отправляю...';
+    try {
+      let url = null;
+      if (file){
+        const blob = await compress(file);
+        const path = S.me.id + '/' + Date.now() + '.jpg';
+        const up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+        if (up.error) throw up.error;
+        url = sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+      }
+      const before = pointsOf(S.me.id);
+      const { error } = await sb.from('checkins').insert({ member_id: S.me.id, day: today(), kind: 'done', note: note || null, photo_url: url });
+      if (error) throw error;
+      await loadAll();
+      $('sheetBox').classList.remove('show');
+      haptic();
+      showModal(`<div class="big">🔥</div><h2>Отмечено!</h2><div class="quote">${esc(randomQuote())}</div><div class="chip ok">+${pointsOf(S.me.id) - before} очков</div><button class="btn" style="margin-top:18px" data-act="closeModal">Класс</button>`);
+      render();
+    } finally { btn.disabled = false; btn.textContent = 'Отметить'; }
+  },
+  async skip(){
+    const { error } = await sb.from('checkins').insert({ member_id: S.me.id, day: today(), kind: 'skip' });
+    if (error) throw error;
+    await refresh(); toast('Отдыхай. Серия сохранена');
+  },
+  closeModal(){ $('modalBox').classList.remove('show'); },
+  async habit(el){
+    const id = Number(el.dataset.id), d = today();
+    const on = S.habitLog.some(l => l.habit_id === id && l.day === d);
+    const r = on ? await sb.from('habit_log').delete().eq('habit_id', id).eq('day', d) : await sb.from('habit_log').insert({ habit_id: id, day: d });
+    if (r.error) throw r.error;
+    await refresh();
+  },
+  async addHabit(){
+    const v = $('newHabit').value.trim(); if (!v) return;
+    const { error } = await sb.from('habits').insert({ member_id: S.me.id, title: v });
+    if (error) throw error;
+    await refresh();
+  },
+  async delHabit(el){
+    const { error } = await sb.from('habits').update({ active: false }).eq('id', Number(el.dataset.id));
+    if (error) throw error;
+    await refresh();
+  },
+  async like(el){
+    const id = Number(el.dataset.id), liked = S.likes.some(l => l.checkin_id === id && l.member_id === S.me.id);
+    const r = liked ? await sb.from('likes').delete().eq('checkin_id', id).eq('member_id', S.me.id) : await sb.from('likes').insert({ checkin_id: id, member_id: S.me.id });
+    if (r.error) throw r.error;
+    await refresh();
+  },
+  toggleComments(el){ const id = Number(el.dataset.id); S.openComments.has(id) ? S.openComments.delete(id) : S.openComments.add(id); render(); },
+  async comment(el){
+    const id = Number(el.dataset.id), v = $('cm' + id).value.trim(); if (!v) return;
+    const { error } = await sb.from('comments').insert({ checkin_id: id, member_id: S.me.id, body: v });
+    if (error) throw error;
+    await refresh();
+  },
+  async saveReward(){
+    const t = $('rTitle').value.trim(), c = parseInt($('rCost').value, 10);
+    if (!t || !(c >= 50)){ toast('Укажи название и число очков от 50'); return; }
+    const { error } = await sb.from('team').update({ reward_title: t, reward_cost: c }).eq('id', 1);
+    if (error) throw error;
+    await refresh(); toast('Награда сохранена');
+  },
+  async claim(){
+    const cost = S.team.reward_cost;
+    const { error } = await sb.from('team').update({ spent: (S.team.spent || 0) + cost }).eq('id', 1);
+    if (error) throw error;
+    const title = S.team.reward_title;
+    await refresh(); haptic();
+    showModal(`<div class="big">🎉</div><h2>Награда ваша!</h2><div class="quote">${esc(title)}</div><button class="btn" onclick="" data-act="closeModal">Ура</button>`);
+  },
+  async addQuote(){
+    const v = $('newQuote').value.trim(); if (!v) return;
+    const { error } = await sb.from('quotes').insert({ body: v });
+    if (error) throw error;
+    await refresh();
+  }
+};
+
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const fn = actions[el.dataset.act]; if (!fn) return;
+  try { await fn(el); } catch (err) { console.error(err); toast('Не получилось: ' + (err.message || 'ошибка сети')); }
+});
+$('photo').addEventListener('change', async e => {
+  const f = e.target.files[0], p = $('preview');
+  if (!f){ p.style.display = 'none'; return; }
+  p.src = URL.createObjectURL(f); p.style.display = 'block';
+});
+
+/* ---------- запуск ---------- */
+function start(){
+  $('tabbar').style.display = 'flex';
+  render();
+}
+(async function init(){
+  if (SUPABASE_URL.startsWith('PASTE')){ $('app').innerHTML = '<div class="card">Не вставлены ключи Supabase.</div>'; return; }
+  S.me = { id: identity(), name: '' };
+  try {
+    await loadAll();
+    if (!S.members.some(m => m.id === S.me.id)){ vPick(); return; }
+    start();
+  } catch (err) {
+    console.error(err);
+    $('app').innerHTML = '<div class="card">Не удалось подключиться к базе. Проверь ключи и интернет.</div>';
+  }
+  setInterval(() => {
+    const a = document.activeElement;
+    const typing = a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
+    if (S.me && S.members.some(m => m.id === S.me.id) && !typing && !document.querySelector('.overlay.show')) refresh().catch(() => {});
+  }, 30000);
+})();
+</script>
+</body>
+</html>
